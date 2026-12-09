@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crée ta potion</title>
-<meta name="claude:search" content="Jeu incrémental de navigateur sur le thème des potions : on clique sur l'ingrédient dessiné sous un grand chaudron, comme la bave de chauve-souris, et il tombe dedans ; une barre à droite montre le remplissage, et une fois le chaudron rempli une potion est créée. Les potions rapportent des points de pouvoir qui débloquent de nouveaux ingrédients rares, qui ont une chance sur 50 d'apparaître. Décor de repaire de sorcière bleu-vert. Jeu clicker.">
+<meta name="claude:search" content="Jeu incrémental de navigateur sur le thème des potions : on clique sur l'ingrédient dessiné sous un grand chaudron, comme la bave de chauve-souris, et il tombe dedans ; une barre à droite montre le remplissage, et une fois le chaudron rempli une potion est créée. Les potions rapportent des points de pouvoir qui débloquent de nouveaux ingrédients rares, qui ont une chance sur 50 d'apparaître, et des améliorations pour augmenter cette chance. Décor de repaire de sorcière bleu-vert. Jeu clicker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -52,7 +52,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .row .n{font-weight:700;display:block;line-height:1.2}
 .row .d{font-size:13px;color:#5a4334;display:block}
 .row.locked svg{filter:grayscale(1) brightness(.7)}
-.buy{background:var(--acc);color:#2a0f05;font-weight:700;padding:0 12px;white-space:nowrap;font-size:14px}
+.buy{background:var(--acc);color:#2a0f05;font-weight:700;padding:4px 12px;white-space:nowrap;font-size:14px;line-height:1.2}
+.buy.up{background:var(--gold)}
 .buy:disabled{opacity:.4;cursor:default}
 .ok{font-size:13px;font-weight:700;color:#2e7a24;white-space:nowrap}
 .drop{position:fixed;width:56px;height:56px;pointer-events:none;z-index:4}
@@ -80,7 +81,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <main class="room">
   <aside class="book" aria-label="Grimoire">
     <h2>Grimoire</h2>
-    <p>Chaque ingrédient débloqué a 1 chance sur 50 d'apparaître sous le chaudron à la place de la bave.</p>
+    <p>Chaque ingrédient débloqué a 1 chance sur 50 d'apparaître sous le chaudron à la place de la bave. Améliore-le pour augmenter sa chance, jusqu'à 10 sur 50.</p>
     <div id="book"></div>
   </aside>
   <section class="stage" aria-label="Chaudron">
@@ -115,9 +116,10 @@ const PER_POTION=10, KEY='ctp-v2';
 const $=id=>document.getElementById(id);
 const byId=Object.fromEntries(ING.map(i=>[i.id,i]));
 const fmt=n=>Math.floor(n).toLocaleString('fr-FR');
-let S={pow:0,pots:0,pot:[],open:['bave'],next:'bave'};
+let S={pow:0,pots:0,pot:[],open:['bave'],next:'bave',lvl:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.pot)&&Array.isArray(s.open))S=s}catch(e){}
 if(!byId[S.next])S.next='bave';
+if(!S.lvl||typeof S.lvl!=='object')S.lvl={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const svgOf=(i,cls='')=>`<svg viewBox="0 0 64 64" class="${cls}" aria-hidden="true">${i.svg}</svg>`;
 
@@ -142,10 +144,13 @@ function drawPot(){
    <rect x="26" y="114" width="28" height="18" rx="7" fill="#2b2b33"/><rect x="346" y="114" width="28" height="18" rx="7" fill="#2b2b33"/>
   </svg>`;
 }
-const RARE=1/50;
+const MAXLVL=9;
+const lvl=id=>S.lvl[id]||0;
+const chances=id=>1+lvl(id);
+const upCost=i=>Math.ceil(Math.max(10,i.prix/2)*Math.pow(1.8,lvl(i.id)));
 function roll(){
   const rares=ING.filter(i=>i.prix>0&&S.open.includes(i.id)).reverse();
-  for(const i of rares)if(Math.random()<RARE)return i.id;
+  for(const i of rares)if(Math.random()<chances(i.id)/50)return i.id;
   return 'bave';
 }
 function drawIng(){
@@ -156,14 +161,14 @@ function drawIng(){
 }
 function drawBook(){
   $('book').innerHTML=ING.map(i=>{const open=S.open.includes(i.id);
-    return `<div class="row${open?'':' locked'}">${svgOf(i)}<span><span class="n">${i.nom}</span><span class="d">+${fmt(i.pw)} pouvoir${i.prix?' · 1 chance sur 50':' · ingrédient de base'}</span></span>${open?'<span class="ok">Débloqué</span>':`<button class="buy" data-id="${i.id}">${fmt(i.prix)} pouvoir</button>`}</div>`}).join('');
+    return `<div class="row${open?'':' locked'}">${svgOf(i)}<span><span class="n">${i.nom}</span><span class="d">+${fmt(i.pw)} pouvoir${i.prix?` · ${chances(i.id)} chance${chances(i.id)>1?'s':''} sur 50`:' · ingrédient de base'}</span></span>${!i.prix?'<span class="ok">De base</span>':!open?`<button class="buy" data-id="${i.id}" data-k="open">Débloquer<br>${fmt(i.prix)}</button>`:lvl(i.id)>=MAXLVL?'<span class="ok">Chance max</span>':`<button class="buy up" data-id="${i.id}" data-k="up" aria-label="Améliorer la chance de ${i.nom} pour ${fmt(upCost(i))} pouvoir">+1 chance<br>${fmt(upCost(i))}</button>`}</div>`}).join('');
 }
 function hud(){
   $('pow').textContent=fmt(S.pow);$('pots').textContent=fmt(S.pots);
   const val=S.pot.reduce((a,id)=>a+byId[id].pw,0);
   $('cnt').textContent=`${S.pot.length}/${PER_POTION}`;$('val').textContent=`${fmt(val)} pouvoir`;
   $('bar').style.height=(S.pot.length/PER_POTION*100)+'%';$('bar').style.background=S.pot.length?mix():'var(--acc)';
-  for(const b of document.querySelectorAll('.buy'))b.disabled=S.pow<byId[b.dataset.id].prix;
+  for(const b of document.querySelectorAll('.buy')){const i=byId[b.dataset.id];b.disabled=S.pow<(b.dataset.k==='up'?upCost(i):i.prix)}
 }
 function fly(i){
   const a=$('ing').getBoundingClientRect(),p=$('pot').getBoundingClientRect();
@@ -191,11 +196,13 @@ $('ing').addEventListener('click',()=>{
     if(S.pot.length>=PER_POTION)brew();hud();});
 });
 $('book').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b)return;const i=byId[b.dataset.id];
+  if(b.dataset.k==='up'){const c=upCost(i);if(S.pow<c||lvl(i.id)>=MAXLVL)return;S.pow-=c;S.lvl[i.id]=lvl(i.id)+1;save();drawBook();hud();
+    $('msg').textContent=`${i.nom} a maintenant ${chances(i.id)} chances sur 50 d'apparaître !`;return}
   if(S.pow<i.prix||S.open.includes(i.id))return;S.pow-=i.prix;S.open.push(i.id);save();drawBook();hud();
   $('msg').textContent=`Nouvel ingrédient débloqué : ${i.nom} ! Il peut maintenant apparaître sous le chaudron.`;});
 let armed=false;
 $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Sûr ? Clique encore';setTimeout(()=>{armed=false;$('reset').textContent='Recommencer'},3000);return}
-  armed=false;$('reset').textContent='Recommencer';S={pow:0,pots:0,pot:[],open:['bave'],next:'bave'};save();drawBook();drawIng();drawPot();hud();$('msg').textContent='Nouvelle partie !'};
+  armed=false;$('reset').textContent='Recommencer';S={pow:0,pots:0,pot:[],open:['bave'],next:'bave',lvl:{}};save();drawBook();drawIng();drawPot();hud();$('msg').textContent='Nouvelle partie !'};
 if(S.pot.length>=PER_POTION)brew();
 drawBook();drawIng();drawPot();hud();
 }
