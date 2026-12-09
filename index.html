@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crée ta potion</title>
+<meta name="claude:search" content="Jeu incrémental de navigateur sur le thème des potions : on clique sur des ingrédients comme la bave de chauve-souris, ils tombent dans un grand chaudron au centre de l'écran, et une fois le chaudron rempli une potion est créée. Les potions rapportent des points de pouvoir qui débloquent de nouveaux ingrédients plus puissants. Décor de repaire de sorcière bleu-vert. Jeu clicker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ludique et un peu sorcière, chaque clic fait plaisir
+   IDEA: le repaire d'une sorcière, un grand chaudron entouré de bocaux d'ingrédients
+   PICTURE: le chaudron géant au centre, qui se remplit et change de couleur à chaque ingrédient
+   COLOUR and TYPE: mur bleu-vert profond, bois chaud, accent corail, or pour le pouvoir ; Fredoka et Nunito
+   LAYOUT: bocaux à gauche et à droite du chaudron ; sous 760px, chaudron puis bocaux en grille */
+:root{color-scheme:dark;--wall:#0f3b44;--wall2:#17606b;--wood:#7a4a2a;--wood2:#5a3420;--ink:#fdf6ec;--soft:#bfe0dc;--acc:#ff7a59;--gold:#ffc94a;--card:#fdf6ec;--cardink:#2a1a10}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.fred{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.05}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,14px);background:var(--wood2)}
+.top h1{font-size:clamp(22px,3.5vw,30px)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:#0006;padding:6px 14px;border-radius:99px;font-weight:700;white-space:nowrap}
+.pill b{color:var(--gold);font-variant-numeric:tabular-nums}
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:center;max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 32px;background:radial-gradient(ellipse at 50% 50%,var(--wall2),transparent 65%)}
+.col{display:flex;flex-direction:column;gap:14px}
+.center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;position:relative}
+#pot{width:min(520px,100%);position:relative}
+#pot svg{width:100%;height:auto;display:block}
+#pot.shake svg{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fill{font-family:Fredoka,sans-serif;font-size:22px}
+.bar{width:min(420px,100%);height:14px;background:#0005;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.msg{min-height:28px;font-weight:700;color:var(--gold)}
+.jar{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--card);color:var(--cardink);padding:8px 12px 8px 8px;box-shadow:0 5px 0 var(--wood2);transition:transform .1s}
+.jar:not(:disabled):hover{transform:translateY(-3px)}
+.jar:not(:disabled):active{transform:translateY(2px)}
+.jar svg{width:64px;height:64px}
+.jar .n{font-weight:700;display:block;line-height:1.2}
+.jar .d{font-size:14px;color:#5a4334;display:block}
+.jar.locked{background:#2a1a1088;color:var(--ink)}
+.jar.locked .d{color:var(--soft)}
+.jar.locked svg{filter:grayscale(1) brightness(.6)}
+.jar.can{outline:3px dashed var(--gold);outline-offset:2px}
+.jar:disabled{cursor:default}
+.drop{position:fixed;width:56px;height:56px;pointer-events:none;z-index:4}
+.potion{position:absolute;left:50%;top:30%;width:90px;margin-left:-45px;pointer-events:none;z-index:3;animation:bottle 1.3s ease-out forwards}
+@keyframes bottle{0%{transform:translateY(40px) scale(.4);opacity:0}30%{transform:translateY(-20px) scale(1.1);opacity:1}100%{transform:translateY(-110px) scale(.8);opacity:0}}
+.foot{text-align:center;padding:0 16px 28px;color:var(--soft);font-size:14px}
+.foot button{background:#0004;padding:0 16px;margin-left:8px}
+.steam{animation:rise 2.4s ease-in-out infinite}
+.bub{animation:pop 1.6s ease-in-out infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(10px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes pop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.steam,.bub,.potion,#pot.shake svg{animation:none}.potion{display:none}}
+@media(max-width:760px){.room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.center{grid-column:1/-1;order:-1}.col{display:contents}.jar{grid-template-columns:48px minmax(0,1fr)}.jar svg{width:48px;height:48px}}
+@media(max-width:420px){.room{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Crée ta potion</h1>
+  <div class="stats">
+    <span class="pill">Pouvoir <b id="pow">0</b></span>
+    <span class="pill">Potions <b id="pots">0</b></span>
+  </div>
+</header>
+
+<main class="room">
+  <div class="col" id="left"></div>
+  <section class="center" aria-label="Chaudron">
+    <div id="pot"></div>
+    <div class="fill" id="fill"></div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="msg" id="msg" role="status">Clique sur la bave de chauve-souris pour commencer !</div>
+  </section>
+  <div class="col" id="right"></div>
+</main>
+<p class="foot">Ta partie est enregistrée dans ce navigateur.<button id="reset">Recommencer</button></p>
+
+<script>
+{
+const ING=[
+ {id:'bave',nom:'Bave de chauve-souris',pw:1,prix:0,c:'#8fd16a',
+  svg:'<path d="M32 18c-6-8-18-10-28-4 6 2 8 6 8 10 6-4 12-4 20 2 8-6 14-6 20-2 0-4 2-8 8-10-10-6-22-4-28 4z" fill="#3b2f4a"/><circle cx="28" cy="20" r="2" fill="#ffc94a"/><circle cx="36" cy="20" r="2" fill="#ffc94a"/><path d="M30 28c0 8-4 12-4 18a6 6 0 0 0 12 0c0-6-4-10-4-18z" fill="#8fd16a"/>'},
+ {id:'oeil',nom:'Œil de crapaud',pw:3,prix:30,c:'#d9e85a',
+  svg:'<circle cx="32" cy="34" r="20" fill="#f4f1d8"/><circle cx="32" cy="34" r="12" fill="#d9e85a"/><ellipse cx="32" cy="34" rx="3" ry="9" fill="#1c1c22"/><circle cx="26" cy="28" r="3" fill="#fff"/><path d="M14 22q6 2 8 8M50 22q-6 2-8 8" stroke="#e05a5a" stroke-width="2" fill="none"/>'},
+ {id:'aile',nom:'Aile de papillon',pw:10,prix:200,c:'#5ad1e8',
+  svg:'<path d="M32 32C22 10 6 10 8 26c2 10 14 10 24 6z" fill="#5ad1e8"/><path d="M32 32C22 46 10 52 12 40c2-6 10-10 20-8z" fill="#ff8fb8"/><circle cx="18" cy="22" r="4" fill="#fff" opacity=".7"/><rect x="31" y="14" width="3" height="36" rx="1.5" fill="#2a1a10"/>'},
+ {id:'mandragore',nom:'Racine de mandragore',pw:40,prix:1500,c:'#c9925a',
+  svg:'<path d="M32 4c-4 6-10 6-14 4 2 6 8 8 14 8 6 0 12-2 14-8-4 2-10 2-14-4z" fill="#5fbf4a"/><path d="M20 18h24c2 12-2 22-8 26l4 14-6-4-2 6-4-6-6 4 4-14c-6-4-8-14-6-26z" fill="#c9925a"/><circle cx="27" cy="28" r="2" fill="#2a1a10"/><circle cx="37" cy="28" r="2" fill="#2a1a10"/><path d="M28 36q4-4 8 0" stroke="#2a1a10" stroke-width="2" fill="none"/>'},
+ {id:'ecaille',nom:'Écaille de dragon',pw:150,prix:10000,c:'#ff5a3a',
+  svg:'<path d="M32 6l20 14-4 26-16 12-16-12-4-26z" fill="#ff5a3a"/><path d="M32 6v52M12 20l40 0" stroke="#b3301a" stroke-width="2"/><path d="M32 6l20 14H32z" fill="#ff8a6a"/>'},
+ {id:'etoile',nom:"Poussière d'étoile",pw:600,prix:60000,c:'#ffe680',
+  svg:'<path d="M32 6l7 16 17 2-13 11 4 17-15-9-15 9 4-17L8 24l17-2z" fill="#ffd34a"/><circle cx="14" cy="50" r="3" fill="#fff3b8"/><circle cx="52" cy="48" r="2" fill="#fff3b8"/><circle cx="50" cy="10" r="2.5" fill="#fff3b8"/>'}
+];
+const PER_POTION=10, KEY='ctp-v2';
+const $=id=>document.getElementById(id);
+const byId=Object.fromEntries(ING.map(i=>[i.id,i]));
+const fmt=n=>Math.floor(n).toLocaleString('fr-FR');
+let S={pow:0,pots:0,pot:[],open:['bave']};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.pot)&&Array.isArray(s.open))S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const svgOf=(i,cls='')=>`<svg viewBox="0 0 64 64" class="${cls}" aria-hidden="true">${i.svg}</svg>`;
+
+function mix(){
+  if(!S.pot.length)return '#2f5a4a';
+  let r=0,g=0,b=0;for(const id of S.pot){const h=byId[id].c;r+=parseInt(h.slice(1,3),16);g+=parseInt(h.slice(3,5),16);b+=parseInt(h.slice(5,7),16)}
+  const n=S.pot.length,x=v=>Math.round(v/n).toString(16).padStart(2,'0');return '#'+x(r)+x(g)+x(b);
+}
+function drawPot(){
+  const c=mix(),lvl=S.pot.length/PER_POTION,y=150-lvl*26;
+  $('pot').innerHTML=`<svg viewBox="0 0 400 300" role="img" aria-label="Chaudron">
+   <ellipse cx="200" cy="286" rx="150" ry="12" fill="#0005"/>
+   <g fill="#ff9a3a"><path d="M130 290c12-36 24-36 36 0zM182 292c12-44 26-44 38 0zM236 290c12-36 24-36 36 0z"/></g>
+   <g fill="#ffd34a"><path d="M140 290c6-18 12-18 18 0zM192 292c6-24 14-24 20 0zM246 290c6-18 12-18 18 0z"/></g>
+   <path d="M50 126c0 96 62 150 150 150s150-54 150-150z" fill="#2b2b33"/>
+   <path d="M74 138c4 70 48 118 110 128-50-18-80-60-86-128z" fill="#44444f"/>
+   <ellipse cx="200" cy="126" rx="160" ry="32" fill="#1c1c22"/>
+   <ellipse cx="200" cy="${Math.max(126,y)}" rx="${140-Math.max(0,y-126)*1.6}" ry="${22-Math.max(0,y-126)*.4}" fill="${c}"/>
+   <ellipse cx="176" cy="${Math.max(122,y-4)}" rx="56" ry="6" fill="#fff" opacity=".25"/>
+   <g fill="${c}"><circle class="bub" cx="160" cy="118" r="9"/><circle class="bub" style="animation-delay:.5s" cx="240" cy="114" r="7"/><circle class="bub" style="animation-delay:1s" cx="200" cy="108" r="5"/></g>
+   <g fill="#fff" opacity=".45"><ellipse class="steam" cx="165" cy="74" rx="14" ry="20"/><ellipse class="steam" style="animation-delay:.8s" cx="210" cy="62" rx="16" ry="22"/><ellipse class="steam" style="animation-delay:1.6s" cx="250" cy="76" rx="12" ry="17"/></g>
+   <rect x="26" y="114" width="28" height="18" rx="7" fill="#2b2b33"/><rect x="346" y="114" width="28" height="18" rx="7" fill="#2b2b33"/>
+  </svg>`;
+}
+function jarHTML(i){
+  const open=S.open.includes(i.id);
+  return `<button class="jar${open?'':' locked'}" data-id="${i.id}">${svgOf(i)}<span><span class="n">${i.nom}</span><span class="d">${open?`+${fmt(i.pw)} pouvoir par ingrédient`:`Débloquer : ${fmt(i.prix)} pouvoir`}</span></span></button>`;
+}
+function drawJars(){
+  $('left').innerHTML=ING.slice(0,3).map(jarHTML).join('');
+  $('right').innerHTML=ING.slice(3).map(jarHTML).join('');
+}
+function hud(){
+  $('pow').textContent=fmt(S.pow);$('pots').textContent=fmt(S.pots);
+  const val=S.pot.reduce((a,id)=>a+byId[id].pw,0);
+  $('fill').textContent=`${S.pot.length} / ${PER_POTION} ingrédients · potion de ${fmt(val)} pouvoir`;
+  $('bar').style.width=(S.pot.length/PER_POTION*100)+'%';
+  for(const b of document.querySelectorAll('.jar')){const i=byId[b.dataset.id],open=S.open.includes(i.id);
+    b.classList.toggle('can',!open&&S.pow>=i.prix);b.disabled=!open&&S.pow<i.prix;
+    b.setAttribute('aria-label',open?`Verser ${i.nom}`:`Débloquer ${i.nom} pour ${fmt(i.prix)} pouvoir`)}
+}
+function fly(btn,i){
+  const a=btn.querySelector('svg').getBoundingClientRect(),p=$('pot').getBoundingClientRect();
+  const d=document.createElement('div');d.className='drop';d.innerHTML=svgOf(i);
+  d.style.left=a.left+'px';d.style.top=a.top+'px';document.body.appendChild(d);
+  const tx=p.left+p.width/2-28-a.left,ty=p.top+p.height*.36-28-a.top;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate){d.remove();return Promise.resolve()}
+  return d.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${tx*.6}px,${ty-80}px) rotate(160deg)`,offset:.55},{transform:`translate(${tx}px,${ty}px) rotate(300deg) scale(.5)`,opacity:.2}],{duration:520,easing:'ease-in'}).finished.then(()=>d.remove());
+}
+function brew(){
+  const val=S.pot.reduce((a,id)=>a+byId[id].pw,0),c=mix();
+  S.pow+=val;S.pots++;S.pot=[];save();
+  $('msg').textContent=`Potion réussie ! +${fmt(val)} points de pouvoir`;
+  const b=document.createElement('div');b.className='potion';
+  b.innerHTML=`<svg viewBox="0 0 60 80" aria-hidden="true"><rect x="22" y="2" width="16" height="10" rx="3" fill="#a86a3c"/><path d="M24 12h12v14c12 4 18 14 18 26a24 24 0 0 1-48 0c0-12 6-22 18-26z" fill="#eaf8ff" opacity=".6"/><path d="M8 50h44a22 22 0 0 1-44 0z" fill="${c}"/><circle cx="20" cy="44" r="4" fill="#fff" opacity=".6"/></svg>`;
+  document.querySelector('.center').appendChild(b);setTimeout(()=>b.remove(),1300);
+  drawPot();
+}
+function clickJar(btn){
+  const i=byId[btn.dataset.id];
+  if(!S.open.includes(i.id)){
+    if(S.pow<i.prix)return;
+    S.pow-=i.prix;S.open.push(i.id);save();drawJars();hud();
+    $('msg').textContent=`Nouvel ingrédient : ${i.nom} !`;return;
+  }
+  if(S.pot.length>=PER_POTION)return;
+  S.pot.push(i.id);hud();save();
+  fly(btn,i).then(()=>{drawPot();const p=$('pot');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
+    if(S.pot.length>=PER_POTION)brew();hud();});
+}
+document.querySelector('.room').addEventListener('click',e=>{const b=e.target.closest('.jar');if(b&&!b.disabled)clickJar(b)});
+let armed=false;
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Sûr ? Clique encore';setTimeout(()=>{armed=false;$('reset').textContent='Recommencer'},3000);return}
+  armed=false;$('reset').textContent='Recommencer';S={pow:0,pots:0,pot:[],open:['bave']};save();drawJars();drawPot();hud();$('msg').textContent='Nouvelle partie !'};
+if(S.pot.length>=PER_POTION)brew();
+drawJars();drawPot();hud();
+}
+</script>
+</body>
+</html>
