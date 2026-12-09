@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crée ta potion</title>
-<meta name="claude:search" content="Jeu incrémental de navigateur sur le thème des potions : on clique sur des ingrédients comme la bave de chauve-souris, ils tombent dans un grand chaudron au centre de l'écran, et une fois le chaudron rempli une potion est créée. Les potions rapportent des points de pouvoir qui débloquent de nouveaux ingrédients plus puissants. Décor de repaire de sorcière bleu-vert. Jeu clicker.">
+<meta name="claude:search" content="Jeu incrémental de navigateur sur le thème des potions : on clique sur l'ingrédient dessiné sous un grand chaudron, comme la bave de chauve-souris, et il tombe dedans ; une barre à droite montre le remplissage, et une fois le chaudron rempli une potion est créée. Les potions rapportent des points de pouvoir qui débloquent de nouveaux ingrédients rares, qui ont une chance sur 50 d'apparaître. Décor de repaire de sorcière bleu-vert. Jeu clicker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: ludique et un peu sorcière, chaque clic fait plaisir
    IDEA: le repaire d'une sorcière, un grand chaudron entouré de bocaux d'ingrédients
-   PICTURE: le chaudron géant au centre, qui se remplit et change de couleur à chaque ingrédient
+   PICTURE: le chaudron géant, l ingrédient à cliquer juste dessous, une fiole-jauge à sa droite
    COLOUR and TYPE: mur bleu-vert profond, bois chaud, accent corail, or pour le pouvoir ; Fredoka et Nunito
-   LAYOUT: bocaux à gauche et à droite du chaudron ; sous 760px, chaudron puis bocaux en grille */
+   LAYOUT: grimoire à gauche, chaudron et jauge à droite ; sous 800px, chaudron puis grimoire */
 :root{color-scheme:dark;--wall:#0f3b44;--wall2:#17606b;--wood:#7a4a2a;--wood2:#5a3420;--ink:#fdf6ec;--soft:#bfe0dc;--acc:#ff7a59;--gold:#ffc94a;--card:#fdf6ec;--cardink:#2a1a10}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -24,30 +24,39 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .stats{display:flex;gap:10px;flex-wrap:wrap}
 .pill{background:#0006;padding:6px 14px;border-radius:99px;font-weight:700;white-space:nowrap}
 .pill b{color:var(--gold);font-variant-numeric:tabular-nums}
-.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:center;max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 32px;background:radial-gradient(ellipse at 50% 50%,var(--wall2),transparent 65%)}
-.col{display:flex;flex-direction:column;gap:14px}
-.center{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;position:relative}
-#pot{width:min(520px,100%);position:relative}
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:start;max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 32px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 18px;align-items:center;background:radial-gradient(ellipse at 45% 40%,var(--wall2),transparent 65%);position:relative}
+#pot{width:min(500px,100%);justify-self:center;position:relative}
 #pot svg{width:100%;height:auto;display:block}
 #pot.shake svg{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.fill{font-family:Fredoka,sans-serif;font-size:22px}
-.bar{width:min(420px,100%);height:14px;background:#0005;border-radius:9px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.vbar{display:flex;flex-direction:column;align-items:center;gap:8px;align-self:stretch;padding:24px 0}
+.vbar .tube{flex:1;width:34px;min-height:200px;background:#0005;border:3px solid #fdf6ec55;border-radius:20px;overflow:hidden;display:flex;align-items:flex-end}
+.vbar .tube i{display:block;width:100%;background:var(--acc);transition:height .2s,background .2s;border-radius:14px 14px 0 0}
+.vbar b{font-family:Fredoka,sans-serif;font-size:20px;white-space:nowrap}
+.vbar span{font-size:13px;color:var(--soft);text-align:center;line-height:1.2}
+.under{grid-column:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+#ing{background:var(--card);color:var(--cardink);width:132px;height:132px;border-radius:50%;padding:14px;box-shadow:0 7px 0 var(--wood2);transition:transform .1s;position:relative}
+#ing:hover{transform:translateY(-3px)}#ing:active{transform:translateY(3px);box-shadow:0 3px 0 var(--wood2)}
+#ing svg{width:100%;height:100%}
+#ing.rare{background:#fff3c4;box-shadow:0 7px 0 #b3801a,0 0 0 6px var(--gold),0 0 36px var(--gold)}
+#ing .tag{position:absolute;top:-8px;right:-14px;background:var(--gold);color:#2a1a10;font-weight:700;font-size:13px;padding:2px 10px;border-radius:99px;display:none}
+#ing.rare .tag{display:block}
+.iname{font-family:Fredoka,sans-serif;font-size:20px}
 .msg{min-height:28px;font-weight:700;color:var(--gold)}
-.jar{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--card);color:var(--cardink);padding:8px 12px 8px 8px;box-shadow:0 5px 0 var(--wood2);transition:transform .1s}
-.jar:not(:disabled):hover{transform:translateY(-3px)}
-.jar:not(:disabled):active{transform:translateY(2px)}
-.jar svg{width:64px;height:64px}
-.jar .n{font-weight:700;display:block;line-height:1.2}
-.jar .d{font-size:14px;color:#5a4334;display:block}
-.jar.locked{background:#2a1a1088;color:var(--ink)}
-.jar.locked .d{color:var(--soft)}
-.jar.locked svg{filter:grayscale(1) brightness(.6)}
-.jar.can{outline:3px dashed var(--gold);outline-offset:2px}
-.jar:disabled{cursor:default}
+.book{background:var(--card);color:var(--cardink);border-radius:18px;padding:16px;box-shadow:0 6px 0 var(--wood2)}
+.book h2{font-size:24px}
+.book p{margin:4px 0 12px;font-size:14px;color:#5a4334}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed #2a1a1033}
+.row svg{width:48px;height:48px}
+.row .n{font-weight:700;display:block;line-height:1.2}
+.row .d{font-size:13px;color:#5a4334;display:block}
+.row.locked svg{filter:grayscale(1) brightness(.7)}
+.buy{background:var(--acc);color:#2a0f05;font-weight:700;padding:0 12px;white-space:nowrap;font-size:14px}
+.buy:disabled{opacity:.4;cursor:default}
+.ok{font-size:13px;font-weight:700;color:#2e7a24;white-space:nowrap}
 .drop{position:fixed;width:56px;height:56px;pointer-events:none;z-index:4}
-.potion{position:absolute;left:50%;top:30%;width:90px;margin-left:-45px;pointer-events:none;z-index:3;animation:bottle 1.3s ease-out forwards}
+.potion{position:absolute;left:42%;top:20%;width:90px;margin-left:-45px;pointer-events:none;z-index:3;animation:bottle 1.3s ease-out forwards}
 @keyframes bottle{0%{transform:translateY(40px) scale(.4);opacity:0}30%{transform:translateY(-20px) scale(1.1);opacity:1}100%{transform:translateY(-110px) scale(.8);opacity:0}}
 .foot{text-align:center;padding:0 16px 28px;color:var(--soft);font-size:14px}
 .foot button{background:#0004;padding:0 16px;margin-left:8px}
@@ -56,8 +65,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes rise{0%{opacity:0;transform:translateY(10px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-30px)}}
 @keyframes pop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.steam,.bub,.potion,#pot.shake svg{animation:none}.potion{display:none}}
-@media(max-width:760px){.room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.center{grid-column:1/-1;order:-1}.col{display:contents}.jar{grid-template-columns:48px minmax(0,1fr)}.jar svg{width:48px;height:48px}}
-@media(max-width:420px){.room{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.room{grid-template-columns:minmax(0,1fr)}.book{order:2}.stage{grid-template-columns:minmax(0,1fr) 48px;gap:4px 10px}.vbar .tube{width:26px}#ing{width:112px;height:112px}}
 </style>
 </head>
 <body>
@@ -70,14 +78,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </header>
 
 <main class="room">
-  <div class="col" id="left"></div>
-  <section class="center" aria-label="Chaudron">
+  <aside class="book" aria-label="Grimoire">
+    <h2>Grimoire</h2>
+    <p>Chaque ingrédient débloqué a 1 chance sur 50 d'apparaître sous le chaudron à la place de la bave.</p>
+    <div id="book"></div>
+  </aside>
+  <section class="stage" aria-label="Chaudron">
     <div id="pot"></div>
-    <div class="fill" id="fill"></div>
-    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
-    <div class="msg" id="msg" role="status">Clique sur la bave de chauve-souris pour commencer !</div>
+    <div class="vbar" aria-label="Progression de la potion"><b id="cnt">0/10</b><div class="tube"><i id="bar"></i></div><span id="val">0 pouvoir</span></div>
+    <div class="under">
+      <button id="ing" aria-label="Verser l'ingrédient"><span class="tag">Rare !</span><span id="ingsvg"></span></button>
+      <div class="iname" id="iname"></div>
+      <div class="msg" id="msg" role="status">Clique sur l'ingrédient pour le verser dans le chaudron !</div>
+    </div>
   </section>
-  <div class="col" id="right"></div>
 </main>
 <p class="foot">Ta partie est enregistrée dans ce navigateur.<button id="reset">Recommencer</button></p>
 
@@ -101,8 +115,9 @@ const PER_POTION=10, KEY='ctp-v2';
 const $=id=>document.getElementById(id);
 const byId=Object.fromEntries(ING.map(i=>[i.id,i]));
 const fmt=n=>Math.floor(n).toLocaleString('fr-FR');
-let S={pow:0,pots:0,pot:[],open:['bave']};
+let S={pow:0,pots:0,pot:[],open:['bave'],next:'bave'};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.pot)&&Array.isArray(s.open))S=s}catch(e){}
+if(!byId[S.next])S.next='bave';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const svgOf=(i,cls='')=>`<svg viewBox="0 0 64 64" class="${cls}" aria-hidden="true">${i.svg}</svg>`;
 
@@ -127,30 +142,36 @@ function drawPot(){
    <rect x="26" y="114" width="28" height="18" rx="7" fill="#2b2b33"/><rect x="346" y="114" width="28" height="18" rx="7" fill="#2b2b33"/>
   </svg>`;
 }
-function jarHTML(i){
-  const open=S.open.includes(i.id);
-  return `<button class="jar${open?'':' locked'}" data-id="${i.id}">${svgOf(i)}<span><span class="n">${i.nom}</span><span class="d">${open?`+${fmt(i.pw)} pouvoir par ingrédient`:`Débloquer : ${fmt(i.prix)} pouvoir`}</span></span></button>`;
+const RARE=1/50;
+function roll(){
+  const rares=ING.filter(i=>i.prix>0&&S.open.includes(i.id)).reverse();
+  for(const i of rares)if(Math.random()<RARE)return i.id;
+  return 'bave';
 }
-function drawJars(){
-  $('left').innerHTML=ING.slice(0,3).map(jarHTML).join('');
-  $('right').innerHTML=ING.slice(3).map(jarHTML).join('');
+function drawIng(){
+  const i=byId[S.next];
+  $('ingsvg').innerHTML=svgOf(i);$('iname').textContent=i.nom;
+  $('ing').classList.toggle('rare',i.id!=='bave');
+  $('ing').setAttribute('aria-label',`Verser ${i.nom} dans le chaudron`);
+}
+function drawBook(){
+  $('book').innerHTML=ING.map(i=>{const open=S.open.includes(i.id);
+    return `<div class="row${open?'':' locked'}">${svgOf(i)}<span><span class="n">${i.nom}</span><span class="d">+${fmt(i.pw)} pouvoir${i.prix?' · 1 chance sur 50':' · ingrédient de base'}</span></span>${open?'<span class="ok">Débloqué</span>':`<button class="buy" data-id="${i.id}">${fmt(i.prix)} pouvoir</button>`}</div>`}).join('');
 }
 function hud(){
   $('pow').textContent=fmt(S.pow);$('pots').textContent=fmt(S.pots);
   const val=S.pot.reduce((a,id)=>a+byId[id].pw,0);
-  $('fill').textContent=`${S.pot.length} / ${PER_POTION} ingrédients · potion de ${fmt(val)} pouvoir`;
-  $('bar').style.width=(S.pot.length/PER_POTION*100)+'%';
-  for(const b of document.querySelectorAll('.jar')){const i=byId[b.dataset.id],open=S.open.includes(i.id);
-    b.classList.toggle('can',!open&&S.pow>=i.prix);b.disabled=!open&&S.pow<i.prix;
-    b.setAttribute('aria-label',open?`Verser ${i.nom}`:`Débloquer ${i.nom} pour ${fmt(i.prix)} pouvoir`)}
+  $('cnt').textContent=`${S.pot.length}/${PER_POTION}`;$('val').textContent=`${fmt(val)} pouvoir`;
+  $('bar').style.height=(S.pot.length/PER_POTION*100)+'%';$('bar').style.background=S.pot.length?mix():'var(--acc)';
+  for(const b of document.querySelectorAll('.buy'))b.disabled=S.pow<byId[b.dataset.id].prix;
 }
-function fly(btn,i){
-  const a=btn.querySelector('svg').getBoundingClientRect(),p=$('pot').getBoundingClientRect();
+function fly(i){
+  const a=$('ing').getBoundingClientRect(),p=$('pot').getBoundingClientRect();
   const d=document.createElement('div');d.className='drop';d.innerHTML=svgOf(i);
-  d.style.left=a.left+'px';d.style.top=a.top+'px';document.body.appendChild(d);
-  const tx=p.left+p.width/2-28-a.left,ty=p.top+p.height*.36-28-a.top;
+  d.style.left=(a.left+a.width/2-28)+'px';d.style.top=(a.top+a.height/2-28)+'px';document.body.appendChild(d);
+  const tx=p.left+p.width/2-(a.left+a.width/2),ty=p.top+p.height*.36-(a.top+a.height/2);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate){d.remove();return Promise.resolve()}
-  return d.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${tx*.6}px,${ty-80}px) rotate(160deg)`,offset:.55},{transform:`translate(${tx}px,${ty}px) rotate(300deg) scale(.5)`,opacity:.2}],{duration:520,easing:'ease-in'}).finished.then(()=>d.remove());
+  return d.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${tx+60}px,${ty-70}px) rotate(160deg)`,offset:.6},{transform:`translate(${tx}px,${ty}px) rotate(300deg) scale(.5)`,opacity:.2}],{duration:560,easing:'ease-in'}).finished.then(()=>d.remove());
 }
 function brew(){
   const val=S.pot.reduce((a,id)=>a+byId[id].pw,0),c=mix();
@@ -158,27 +179,25 @@ function brew(){
   $('msg').textContent=`Potion réussie ! +${fmt(val)} points de pouvoir`;
   const b=document.createElement('div');b.className='potion';
   b.innerHTML=`<svg viewBox="0 0 60 80" aria-hidden="true"><rect x="22" y="2" width="16" height="10" rx="3" fill="#a86a3c"/><path d="M24 12h12v14c12 4 18 14 18 26a24 24 0 0 1-48 0c0-12 6-22 18-26z" fill="#eaf8ff" opacity=".6"/><path d="M8 50h44a22 22 0 0 1-44 0z" fill="${c}"/><circle cx="20" cy="44" r="4" fill="#fff" opacity=".6"/></svg>`;
-  document.querySelector('.center').appendChild(b);setTimeout(()=>b.remove(),1300);
+  document.querySelector('.stage').appendChild(b);setTimeout(()=>b.remove(),1300);
   drawPot();
 }
-function clickJar(btn){
-  const i=byId[btn.dataset.id];
-  if(!S.open.includes(i.id)){
-    if(S.pow<i.prix)return;
-    S.pow-=i.prix;S.open.push(i.id);save();drawJars();hud();
-    $('msg').textContent=`Nouvel ingrédient : ${i.nom} !`;return;
-  }
+$('ing').addEventListener('click',()=>{
   if(S.pot.length>=PER_POTION)return;
-  S.pot.push(i.id);hud();save();
-  fly(btn,i).then(()=>{drawPot();const p=$('pot');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
+  const i=byId[S.next];S.pot.push(i.id);
+  S.next=roll();drawIng();hud();save();
+  $('msg').textContent=S.next!=='bave'?`Oh ! Un ingrédient rare : ${byId[S.next].nom} !`:'';
+  fly(i).then(()=>{drawPot();const p=$('pot');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');
     if(S.pot.length>=PER_POTION)brew();hud();});
-}
-document.querySelector('.room').addEventListener('click',e=>{const b=e.target.closest('.jar');if(b&&!b.disabled)clickJar(b)});
+});
+$('book').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b)return;const i=byId[b.dataset.id];
+  if(S.pow<i.prix||S.open.includes(i.id))return;S.pow-=i.prix;S.open.push(i.id);save();drawBook();hud();
+  $('msg').textContent=`Nouvel ingrédient débloqué : ${i.nom} ! Il peut maintenant apparaître sous le chaudron.`;});
 let armed=false;
 $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Sûr ? Clique encore';setTimeout(()=>{armed=false;$('reset').textContent='Recommencer'},3000);return}
-  armed=false;$('reset').textContent='Recommencer';S={pow:0,pots:0,pot:[],open:['bave']};save();drawJars();drawPot();hud();$('msg').textContent='Nouvelle partie !'};
+  armed=false;$('reset').textContent='Recommencer';S={pow:0,pots:0,pot:[],open:['bave'],next:'bave'};save();drawBook();drawIng();drawPot();hud();$('msg').textContent='Nouvelle partie !'};
 if(S.pot.length>=PER_POTION)brew();
-drawJars();drawPot();hud();
+drawBook();drawIng();drawPot();hud();
 }
 </script>
 </body>
